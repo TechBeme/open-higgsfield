@@ -23,8 +23,6 @@ function requireGatewayKey(override?: string) {
 function gatewayResolution(resolution?: string, aspectRatio?: string): `${number}x${number}` | undefined {
     if (!resolution) return undefined;
     if (/^\d+x\d+$/.test(resolution)) return resolution as `${number}x${number}`;
-    // The unified SDK expects pixel dimensions. Native tier options are used
-    // below for vendors whose dimensions depend on their own ratio table.
     const [w, h] = (aspectRatio ?? "16:9").split(":").map(Number);
     const short = ({ "480p": 480, "720p": 720, "768p": 768, "1080p": 1080, "4k": 2160 } as Record<string, number>)[resolution.toLowerCase()];
     if (short && w > 0 && h > 0) return w >= h ? `${Math.round(short * w / h)}x${short}` : `${short}x${Math.round(short * h / w)}`;
@@ -54,7 +52,6 @@ export class VercelAiGatewayProvider implements GenerationProvider {
     }
 
     private async submitVideo(request: ProviderGenerationRequest, gateway: ReturnType<typeof createGateway>): Promise<ProviderSubmission> {
-
         const startImage = getImageUrl(request.media, "start_image", "image", "input_image");
         const endImage = getImageUrl(request.media, "end_image");
         const frameImages = [
@@ -140,7 +137,6 @@ export class VercelAiGatewayProvider implements GenerationProvider {
             let assets = result.files
                 .filter((file) => file.mediaType.startsWith("image/"))
                 .map((file) => ({ data: file.uint8Array, mimeType: file.mediaType }));
-            // Arrow's Responses surface may return the SVG document as text.
             if (quiver && !assets.length && /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(result.text)) assets = [{ data: Buffer.from(result.text), mimeType: "image/svg+xml" }];
             if (assets.length === 0 || assets.some(asset => !asset.data?.byteLength)) throw invalidProviderResponse("GATEWAY", "submit");
             return { status: "COMPLETED", assets: await Promise.all(assets.map(normalizeGatewayImage)) };
@@ -193,6 +189,9 @@ export class VercelAiGatewayProvider implements GenerationProvider {
             operation: request.operation,
             assets: result.videos.map((video) => {
                 if (video.type === "url") return { url: publicMediaUrl(video.url, "ERR_GATEWAY_OUTPUT"), mimeType: video.mediaType };
+                if (video.type !== "base64" && video.type !== "binary") {
+                    throw invalidProviderResponse("GATEWAY", "poll");
+                }
                 const data = video.type === "base64" ? Buffer.from(video.data, "base64") : video.data;
                 if (!(data instanceof Uint8Array) || !data.byteLength) throw invalidProviderResponse("GATEWAY", "poll");
                 return { data, mimeType: video.mediaType };
@@ -250,7 +249,7 @@ function validateGatewayRequest(request: ProviderGenerationRequest): void {
     if (id.startsWith("topaz/")) {
         if (params.seed !== undefined || params.generate_audio !== undefined) reject();
         const out = fields.output as Record<string, unknown> | undefined;
-        if (out?.frameRate !== undefined) reject(); // No interpolation filter is exposed without a verified range contract.
+        if (out?.frameRate !== undefined) reject();
     }
     if (id.startsWith("openai/") && typeof fields.customSize === "string") {
         const match = /^(\d+)x(\d+)$/.exec(fields.customSize);
