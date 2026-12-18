@@ -81,6 +81,17 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
         discovery: "provider-api",
         envKeys: ["RUNWARE_API_KEY"],
     },
+    {
+        id: "pixelrouter",
+        docsUrl: "https://pixelrouter.ai/docs",
+        label: "Pixel Router",
+        description: "Choose an image or video model or let Pixel Router select one automatically.",
+        secretKind: "api-key",
+        mediaTypes: ["image", "video"],
+        supportsMultipleConnections: true,
+        discovery: "built-in",
+        envKeys: ["PIXELROUTER_API_KEY"],
+    },
 ];
 
 export function getProviderDefinition(id: ProviderId): ProviderDefinition {

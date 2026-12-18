@@ -9,6 +9,7 @@ const providerLogos = {
     toapis: "/providers/toapis.svg",
     magnific: "/providers/magnific.png",
     runware: "/providers/runware.svg",
+    pixelrouter: "/providers/pixelrouter.svg",
 } satisfies Record<ProviderId, string>;
 
 export function ProviderMark({ id, large = false }: { id: string; large?: boolean }) {

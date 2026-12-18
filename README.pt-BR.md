@@ -5,7 +5,7 @@
 
   **A alternativa open source e multiprovedor ao Higgsfield para gerar imagens e vídeos com IA.**
 
-  Gere com modelos da Magnific, Google AI Studio, Google Vertex AI, Vercel AI Gateway, ToAPIs e Runware em um único estúdio criativo.
+  Gere com modelos da Magnific, Google AI Studio, Google Vertex AI, Vercel AI Gateway, ToAPIs, Runware e Pixel Router em um único estúdio criativo.
 
   <p>
     <a href="https://openhiggs.techbe.me"><strong>Prévia da interface</strong></a>
@@ -43,7 +43,7 @@ O site hospedado é uma prévia da interface; a geração pode estar desativada.
 Modelos de mídia generativa estão espalhados entre provedores, painéis e controles incompatíveis. O Open-Higgsfield reúne tudo em um único workspace visual:
 
 - **Gere imagens e vídeos no mesmo estúdio** sem trocar de produto.
-- **Escolha modelos de imagem e vídeo** da Magnific, Google AI Studio, Vertex AI, Vercel AI Gateway, ToAPIs e Runware.
+- **Escolha modelos de imagem e vídeo** da Magnific, Google AI Studio, Vertex AI, Vercel AI Gateway, ToAPIs, Runware e Pixel Router.
 - **Use os controles certos para cada modelo**: proporção, resolução, duração, seed, CFG, segurança e áudio.
 - **Trabalhe com referências naturalmente** em fluxos image-to-image, image-to-video, primeiro/último frame, vídeo e áudio.
 - **Troque de provedor sem reaprender a interface** com tarefas, progresso, erros e resultados normalizados.
@@ -95,12 +95,15 @@ Conecte um provedor em **Provedores** ou configure suas credenciais por variáve
 | Vercel AI Gateway | 45 | 39 | `AI_GATEWAY_API_KEY` |
 | ToAPIs | 51 | 51 | `TOAPIS_API_KEY` |
 | Runware | 191 | 110 | `RUNWARE_API_KEY` |
+| Pixel Router | 13 + Auto | 11 + Auto | `PIXELROUTER_API_KEY` |
 
 Contagens verificadas em `/api/catalog` em 4 de novembro de 2026. As entradas incluem variantes de uso, não apenas modelos distintos do provedor. Somente modelos habilitados de provedores conectados aparecem no Estúdio.
 
 O catálogo inclui Gemini Image, Veo, Flux, Recraft, GPT Image, Kling, Wan, Runway, Seedance, Seedream, PixVerse, LTX, MiniMax, Z-Image e OmniHuman. Disponibilidade, preço, cotas e acesso preview são controlados por cada provedor.
 
 A Runware inclui os 301 modelos de imagem/vídeo ativos com AIR no índice oficial (191 de imagem e 110 de vídeo), com validação de parâmetros e acompanhamento assíncrono. Todos vêm habilitados por padrão; cada instalação escolhe quais mostrar. Veja a [integração Runware](docs/runware-models.md) para cobertura e limites.
+
+O Pixel Router aceita um modelo específico ou a opção Auto. Cada solicitação verifica o preço em relação ao limite por resultado antes da geração.
 
 Veja [Provedores e modelos](docs/providers.md) para credenciais e instruções de extensão.
 
@@ -135,7 +138,7 @@ Veja [Provedores e modelos](docs/providers.md) para credenciais e instruções d
 - Componentes compartilhados seguindo as convenções do shadcn, com primitivas do Base UI
 - SWR para dados no cliente e next-intl para inglês, português brasileiro e espanhol
 - Catálogo de capacidades e contratos de geração comuns aos provedores
-- Magnific API, Google Gen AI SDK, Vertex AI, Vercel AI Gateway, ToAPIs e Runware
+- Magnific API, Google Gen AI SDK, Vertex AI, Vercel AI Gateway, ToAPIs, Runware e Pixel Router
 - Mídia privada no Vercel Blob/S3 e URLs de referência assinadas; compatibilidade com Cloudinary legado
 - Histórico em PostgreSQL/Neon ou armazenamento local explícito com um único processo
 
@@ -153,12 +156,14 @@ flowchart LR
     R --> W[Vercel AI Gateway]
     R --> O[ToAPIs]
     R --> X[Runware]
+    R --> P[Pixel Router]
     F --> T[Tarefas e arquivos normalizados]
     G --> T
     V --> T
     W --> T
     O --> T
     X --> T
+    P --> T
     T --> U
 ```
 
@@ -225,6 +230,9 @@ GOOGLE_SERVICE_ACCOUNT_JSON=
 AI_GATEWAY_API_KEY=
 TOAPIS_API_KEY=
 RUNWARE_API_KEY=
+
+# Pixel Router
+PIXELROUTER_API_KEY=
 
 # Mídia e referências persistentes (Blob privado)
 # ASSET_STORAGE_MODE=vercel-blob

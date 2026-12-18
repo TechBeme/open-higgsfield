@@ -76,6 +76,34 @@ Current official contracts: [image generation](https://docs.toapis.com/docs/en/a
 [image status](https://docs.toapis.com/docs/en/api-reference/tasks/image-status),
 [video status](https://docs.toapis.com/docs/en/api-reference/tasks/video-status).
 
+## Pixel Router
+
+Create a [Live key](https://pixelrouter.ai/dashboard?tab=keys) and add it under
+**Providers → Pixel Router → Add connection**, or set `PIXELROUTER_API_KEY` on
+the server. **Verify** checks `GET /v1/balance` without creating a generation.
+Live generations can cost money. Sandbox keys return samples and are rejected.
+
+Select Auto or choose one of 13 image and 11 video models in Studio. Image
+models with reference slots can edit supplied images. Video models with frame
+controls use the first frame's aspect ratio. A last frame requires a first
+frame. References must be public HTTPS URLs that the provider can fetch.
+
+- **Maximum cost (USD)** defaults to $0.25 per image or $2 per video. The
+  server checks the exact settings and price with `POST /v1/quotes` before
+  submitting. Availability depends on the combination of model, resolution,
+  duration and references. Auto's selected model is pinned for submission.
+- **Allow one backup provider** is off by default. When enabled, Pixel Router
+  can retry the same model with a second provider after a confirmed failure
+  within the spending limit. [Fallback](https://pixelrouter.ai/docs#fallback)
+  may keep inputs encrypted for up to 90 minutes.
+- The adapter sends the local task ID as the idempotency key when available.
+  It handles immediate results and polls the saved generation receipt for
+  pending or uncertain results. If the submission response is lost, check
+  Pixel Router activity before manually submitting a new task.
+
+The catalog is a snapshot of [Pixel Router models](https://pixelrouter.ai/v1/models).
+Update `src/server/catalog/pixelrouter.ts` to change the supported combinations.
+
 ## Submission and recovery behavior
 
 Each provider submission is attempted once. Native Google retries are disabled;

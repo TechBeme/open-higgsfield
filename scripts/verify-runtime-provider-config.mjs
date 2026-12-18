@@ -82,7 +82,7 @@ test("removed Freepik connections and custom models cannot reenter the runtime c
         const definitions = loader.load("src/providers/definitions.ts");
         const catalog = loader.load("src/server/catalog/runtime.ts");
         assert.equal(definitions.isProviderId("freepik"), false);
-        assert.equal(definitions.PROVIDER_DEFINITIONS.length, 6);
+        assert.equal(definitions.PROVIDER_DEFINITIONS.length, 7);
         assert.deepEqual(Array.from(await store.listProviderConnections()), []);
         assert.equal(await store.getProviderConnection("retired_connection"), undefined);
         assert.equal(await store.selectProviderConnection("freepik"), undefined);
@@ -148,6 +148,24 @@ test("Studio lists only models from providers with enabled credentials", async (
         await store.saveProviderConnection({ providerId: "vercel-ai-gateway", label: "Custom account", secret: "synthetic-custom-key" });
         assert.equal((await catalog.getRuntimeCapabilityList("image")).some(model => model.id === custom.id), true);
     } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+test("Pixel Router reads only its server key and exposes its built-in image and video models", async t => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "pixelrouter-connection-"));
+    t.after(() => fs.rm(directory, { recursive: true, force: true }));
+    const key = "pr_live_" + "a".repeat(64);
+    const loader = createModuleLoader({ env: { OPEN_HIGGSFIELD_STORAGE_DIR: directory, PIXELROUTER_API_KEY: key } });
+    const store = loader.load("@/server/config/provider-store");
+    const catalog = loader.load("@/server/catalog/runtime");
+    const definitions = loader.load("@/providers/definitions");
+    assert.deepEqual(Array.from(definitions.getProviderDefinition("pixelrouter").envKeys), ["PIXELROUTER_API_KEY"]);
+    assert.deepEqual(Array.from(await store.getConnectedProviderIds()), ["pixelrouter"]);
+    assert.equal((await store.resolveProviderConnection("pixelrouter")).secret, key);
+    for (const mediaType of ["image", "video"]) {
+        const models = await catalog.getRuntimeCapabilityList(mediaType);
+        assert.ok(models.length && models.every(model => model.provider === "pixelrouter"));
+        assert.ok(!JSON.stringify(models).includes(key));
+    }
 });
 
 test("disabled saved connections override environment keys; keyless entries never connect", async () => {
@@ -254,7 +272,7 @@ test("custom provider contracts cannot advertise an endpoint or action without a
         const loader = createModuleLoader({ env: { OPEN_HIGGSFIELD_STORAGE_DIR: directory } });
         const store = loader.load("src/server/config/provider-store.ts");
         const templates = loader.load("src/server/catalog/image.ts").IMAGE_CAPABILITIES;
-        for (const provider of ["magnific", "toapis"]) {
+        for (const provider of ["magnific", "toapis", "pixelrouter"]) {
             const template = Object.values(templates).find(model => model.provider === provider);
             await assert.rejects(store.saveCustomModel({ mediaType: "image", capabilities: { ...template, id: "unknown_adapter", catalog_source: "custom", provider_model_id: "new/unreviewed-model" } }), /ERR_CUSTOM_MODEL_ADAPTER_REQUIRED/);
         }

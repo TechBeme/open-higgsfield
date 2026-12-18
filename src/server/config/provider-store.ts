@@ -332,7 +332,8 @@ export function connectionFromEnv(providerId: ProviderId): ProviderConnectionCon
             : providerId === "vercel-ai-gateway" ? process.env.AI_GATEWAY_API_KEY
                 : providerId === "toapis" ? process.env.TOAPIS_API_KEY
                     : providerId === "magnific" ? process.env.MAGNIFIC_API_KEY
-                        : providerId === "runware" ? process.env.RUNWARE_API_KEY : undefined;
+                        : providerId === "runware" ? process.env.RUNWARE_API_KEY
+                            : providerId === "pixelrouter" ? process.env.PIXELROUTER_API_KEY : undefined;
     if (!key?.trim()) return undefined;
     const metadata: Record<string, unknown> = {};
     if (providerId === "google-vertex") { metadata.project = process.env.GOOGLE_CLOUD_PROJECT ?? process.env.GCLOUD_PROJECT; metadata.location = process.env.GOOGLE_CLOUD_LOCATION; metadata.veoLocation = process.env.GOOGLE_VEO_LOCATION; }
