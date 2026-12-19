@@ -58,8 +58,8 @@
     "framer-motion": "^13.1.1",
     "lucide-react": "^1.61.0",
     "mime-types": "^3.0.2",
-    "next": "^16.4.3",
-    "next-intl": "^4.14.9",
+    "next": "^16.5.3",
+    "next-intl": "^4.17.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.91.0",
@@ -72,11 +72,13 @@
   },
   "overrides": {
     "zod": "$zod",
-    "undici@7.30.0": "7.30.1",
-    "@vercel/queue": { "minimatch": "11.0.1" },
-    "@oclif/core": { "minimatch": "11.0.1" },
-    "@swc/cli": { "minimatch": "11.0.1" },
-    "filelist": { "minimatch": "11.0.1" },
+    "undici@7.30.0": "7.30.5",
+    "@vercel/queue": { "minimatch": "11.0.19" },
+    "@oclif/core": { "minimatch": "11.0.19" },
+    "@swc/cli": { "minimatch": "11.0.19" },
+    "filelist": { "minimatch": "11.0.19" },
+    "@workflow/core": { "semver": "7.8.6" },
+    "@workflow/next": { "semver": "7.8.6" },
     "@vercel/oidc": {
       "@vercel/cli-config": "0.3.6"
     }
@@ -91,7 +93,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.3",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^5"
   }
