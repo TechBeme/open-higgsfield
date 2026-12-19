@@ -335,6 +335,66 @@ test("Gateway image and language-image paths explicitly disable retries and carr
     assert.equal(seen.every(call => call.abortSignal.aborted), true);
 });
 
+test("Gateway video poll maps url, base64 and binary assets and rejects uploaded or unknown video types", async () => {
+    const op = { jobId: "synthetic-video-job" };
+    const pollInput = { mediaType: "video", providerModelId: "google/veo-3.1-generate-preview", operation: op };
+    const sampleBytes = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
+
+    // Real installed AI SDK + Gateway HTTP contract: url, base64 and uploaded.
+    for (const [label, video, expected] of [
+        ["url", { type: "url", url: outputUrl, mediaType: "video/mp4" }, { url: outputUrl, mimeType: "video/mp4" }],
+        ["base64", { type: "base64", data: Buffer.from(sampleBytes).toString("base64"), mediaType: "video/mp4" }, { data: sampleBytes, mimeType: "video/mp4" }],
+    ]) {
+        const fixture = sdkFixture("gateway", () => json({ status: "completed", videos: [video] }));
+        const result = await fixture.provider.poll(pollInput);
+        assert.equal(result.status, "COMPLETED", label);
+        assert.equal(result.assets.length, 1, label);
+        assert.equal(result.assets[0].mimeType, expected.mimeType, label);
+        if (expected.url) assert.equal(result.assets[0].url, expected.url, label);
+        else assert.deepEqual(Buffer.from(result.assets[0].data), Buffer.from(expected.data), label);
+    }
+
+    for (const [label, video, expectedCode] of [
+        ["unsafe url", { type: "url", url: "http://127.0.0.1/private.mp4", mediaType: "video/mp4" }, "ERR_GATEWAY_OUTPUT"],
+        ["empty base64", { type: "base64", data: "", mediaType: "video/mp4" }, "ERR_GATEWAY_RESPONSE"],
+        ["uploaded", { type: "uploaded", mediaType: "video/mp4" }, "ERR_GATEWAY_RESPONSE"],
+    ]) {
+        const fixture = sdkFixture("gateway", () => json({ status: "completed", videos: [video] }));
+        await assert.rejects(
+            fixture.provider.poll(pollInput),
+            error => assertError(error, { code: expectedCode, retryable: false, submissionUncertain: false }),
+            label,
+        );
+    }
+
+    // SDK interface contract: binary Uint8Array, empty binary, and unknown video type.
+    let statusResult;
+    const fakeAi = {
+        createGateway: () => ({ videoModel: id => ({ id }) }),
+        experimental_getVideoStatus: async () => statusResult,
+    };
+    const mocked = sdkFixture("gateway", () => { throw new Error("Unexpected fetch"); }, { ai: fakeAi });
+
+    statusResult = { status: "completed", videos: [{ type: "binary", data: sampleBytes, mediaType: "video/webm" }] };
+    const binaryResult = await mocked.provider.poll(pollInput);
+    assert.equal(binaryResult.status, "COMPLETED");
+    assert.equal(binaryResult.assets[0].mimeType, "video/webm");
+    assert.deepEqual(Buffer.from(binaryResult.assets[0].data), Buffer.from(sampleBytes));
+
+    for (const video of [
+        { type: "binary", data: new Uint8Array(), mediaType: "video/mp4" },
+        { type: "uploaded", mediaType: "video/mp4" },
+        { type: "external", mediaType: "video/mp4" },
+    ]) {
+        statusResult = { status: "completed", videos: [video] };
+        await assert.rejects(
+            mocked.provider.poll(pollInput),
+            error => assertError(error, { code: "ERR_GATEWAY_RESPONSE", retryable: false, submissionUncertain: false }),
+            video.type,
+        );
+    }
+});
+
 test("Magnific preserves status/error semantics and rejects legacy operations without dispatch", async () => {
     const calls = [];
     let response = json({ data: { task_id: "test-id", status: "IN_PROGRESS" } });
