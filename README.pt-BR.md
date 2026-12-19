@@ -97,13 +97,13 @@ Conecte um provedor em **Provedores** ou configure suas credenciais por variáve
 | Runware | 191 | 110 | `RUNWARE_API_KEY` |
 | Pixel Router | 13 + Auto | 11 + Auto | `PIXELROUTER_API_KEY` |
 
-Contagens verificadas em `/api/catalog` em 4 de novembro de 2026. As entradas incluem variantes de uso, não apenas modelos distintos do provedor. Somente modelos habilitados de provedores conectados aparecem no Estúdio.
+Contagens verificadas em `/api/catalog` em 19 de dezembro de 2026. As entradas incluem variantes de uso, não apenas modelos distintos do provedor. Somente modelos habilitados de provedores conectados aparecem no Estúdio.
 
 O catálogo inclui Gemini Image, Veo, Flux, Recraft, GPT Image, Kling, Wan, Runway, Seedance, Seedream, PixVerse, LTX, MiniMax, Z-Image e OmniHuman. Disponibilidade, preço, cotas e acesso preview são controlados por cada provedor.
 
 A Runware inclui os 301 modelos de imagem/vídeo ativos com AIR no índice oficial (191 de imagem e 110 de vídeo), com validação de parâmetros e acompanhamento assíncrono. Todos vêm habilitados por padrão; cada instalação escolhe quais mostrar. Veja a [integração Runware](docs/runware-models.md) para cobertura e limites.
 
-O Pixel Router aceita um modelo específico ou a opção Auto. Cada solicitação verifica o preço em relação ao limite por resultado antes da geração.
+A Pixel Router aceita um modelo específico ou a opção Auto. Cada solicitação verifica o preço em relação ao limite por resultado antes da geração.
 
 Veja [Provedores e modelos](docs/providers.md) para credenciais e instruções de extensão.
 

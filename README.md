@@ -97,7 +97,7 @@ Connect a provider from **Providers**, or configure its environment credentials.
 | Runware | 191 | 110 | `RUNWARE_API_KEY` |
 | Pixel Router | 13 + Auto | 11 + Auto | `PIXELROUTER_API_KEY` |
 
-Counts verified against `/api/catalog` on November 4, 2026. Entries include workflow variants, not just distinct upstream models. Only enabled models from connected providers appear in the Studio.
+Counts verified against `/api/catalog` on December 19, 2026. Entries include workflow variants, not just distinct upstream models. Only enabled models from connected providers appear in the Studio.
 
 The catalog includes Gemini Image, Veo, Flux, Recraft, GPT Image, Kling, Wan, Runway, Seedance, Seedream, PixVerse, LTX, MiniMax, Z-Image, and OmniHuman. Model availability, pricing, quotas, and preview access are controlled by each upstream provider.
 

@@ -97,7 +97,7 @@ Conecta un proveedor desde **Proveedores** o configura sus credenciales mediante
 | Runware | 191 | 110 | `RUNWARE_API_KEY` |
 | Pixel Router | 13 + Auto | 11 + Auto | `PIXELROUTER_API_KEY` |
 
-Recuentos verificados en `/api/catalog` el 4 de noviembre de 2026. Las entradas incluyen variantes de uso, no solo modelos distintos del proveedor. Solo los modelos habilitados de proveedores conectados aparecen en el Estudio.
+Recuentos verificados en `/api/catalog` el 19 de diciembre de 2026. Las entradas incluyen variantes de uso, no solo modelos distintos del proveedor. Solo los modelos habilitados de proveedores conectados aparecen en el Estudio.
 
 El catálogo incluye Gemini Image, Veo, Flux, Recraft, GPT Image, Kling, Wan, Runway, Seedance, Seedream, PixVerse, LTX, MiniMax, Z-Image y OmniHuman. La disponibilidad, los precios, las cuotas y el acceso preview dependen de cada proveedor.
 

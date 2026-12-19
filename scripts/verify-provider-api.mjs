@@ -42,10 +42,13 @@ function request(file, method, options = {}) {
 test("Pixel Router health checks the Live balance without generating or exposing account details", async () => {
     const secret = "pr_live_" + "a".repeat(64);
     const balance = { sandbox: false, available_usd: 4.25, key_remaining_usd: null, frozen: false };
-    for (const [status, payload, healthy] of [
-        [200, balance, true],
-        [200, { ...balance, sandbox: true }, false],
-        [401, { error: "synthetic-sensitive" }, false],
+    for (const [status, payload, healthy, expectedError] of [
+        [200, balance, true, null],
+        [200, { ...balance, sandbox: true }, false, "ERR_PIXELROUTER_RESPONSE"],
+        [200, { ...balance, frozen: true }, false, "ERR_PIXELROUTER_ACCOUNT_FROZEN"],
+        [200, { ...balance, available_usd: "4.25" }, false, "ERR_PIXELROUTER_RESPONSE"],
+        [200, { ...balance, available_usd: null }, false, "ERR_PIXELROUTER_RESPONSE"],
+        [401, { error: "synthetic-sensitive" }, false, "ERR_PIXELROUTER_HTTP_401"],
     ]) {
         const requests = [];
         const f = fixture({ providerId: "pixelrouter", secret, fetcher: async (url, init) => {
@@ -61,9 +64,26 @@ test("Pixel Router health checks the Live balance without generating or exposing
         assert.equal(f.calls.writes, 1);
         const body = await response.json();
         if (healthy) assert.deepEqual(body, { status: "healthy" });
-        else assert.match(body.error, /^ERR_PIXELROUTER_/);
+        else assert.equal(body.error, expectedError);
         assert.doesNotMatch(JSON.stringify(body), /pr_live_|available_usd|synthetic-sensitive/);
     }
+});
+
+test("Pixel Router catalog discovery reports manual mode without external requests or writes", async () => {
+    const f = fixture({ providerId: "pixelrouter", secret: "pr_live_" + "a".repeat(64) });
+    const response = await f.invoke("catalog/discover", "POST", request("catalog/discover", "POST", {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerId: "pixelrouter" }),
+    }));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.providerId, "pixelrouter");
+    assert.equal(body.status, "manual");
+    assert.deepEqual(body.models, []);
+    assert.equal(typeof body.message, "string");
+    assert.ok(body.message.length > 0);
+    assert.equal(f.calls.fetch, 0);
+    assert.equal(f.calls.writes, 0);
 });
 
 test("Runware health authenticates with a non-generating model search and detects 200 error envelopes", async () => {

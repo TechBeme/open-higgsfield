@@ -80,13 +80,20 @@ Current official contracts: [image generation](https://docs.toapis.com/docs/en/a
 
 Create a [Live key](https://pixelrouter.ai/dashboard?tab=keys) and add it under
 **Providers → Pixel Router → Add connection**, or set `PIXELROUTER_API_KEY` on
-the server. **Verify** checks `GET /v1/balance` without creating a generation.
-Live generations can cost money. Sandbox keys return samples and are rejected.
+the server. **Verify** checks `GET /v1/balance` without creating a generation
+and rejects sandbox keys and frozen accounts. Live generations can cost money.
 
 Select Auto or choose one of 13 image and 11 video models in Studio. Image
-models with reference slots can edit supplied images. Video models with frame
-controls use the first frame's aspect ratio. A last frame requires a first
-frame. References must be public HTTPS URLs that the provider can fetch.
+models with reference slots can edit supplied images. When a first frame is
+supplied, the adapter omits `aspect_ratio`; provider modes declaring
+`ratio_from_first_frame: true` in `/v1/models` follow the first frame's aspect
+ratio, while models and provider modes without `ratio_from_first_frame: true`
+(including `alibaba/wan-3-0-video`, `alibaba/happywan-video`, and
+`meta/muse-video-2`, which declare `ratio_from_first_frame: false`, as well as
+provider modes that omit the flag such as Black Forest Labs on
+`flux/flux-3-1-video`) use Pixel Router's default video aspect ratio (`16:9`).
+A last frame requires a first frame. References must be public HTTPS URLs that
+the provider can fetch.
 
 - **Maximum cost (USD)** defaults to $0.25 per image or $2 per video. The
   server checks the exact settings and price with `POST /v1/quotes` before

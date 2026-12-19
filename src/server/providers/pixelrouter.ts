@@ -10,6 +10,7 @@ import { getMediaSlot } from "./utils";
 
 const base = "https://pixelrouter.ai/v1";
 const receiptId = /^live_[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const idempotencyKeyPattern = /^[!-~]{1,128}$/;
 type Data = Record<string, unknown>;
 type Operation = { version: 1; id: string; model: string; type: "image" | "video"; maxCost: number };
 const cost = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -20,6 +21,9 @@ async function call(request: { connection?: ProviderConnectionContext; signal?: 
     if (connection && connection.providerId !== "pixelrouter") throw new ProviderRequestError("ERR_PROVIDER_CONNECTION_PROVIDER_MISMATCH");
     const key = (connection ? connection.secret : process.env.PIXELROUTER_API_KEY)?.trim();
     if (!key || !/^pr_live_[a-f0-9]{64}$/.test(key)) throw new ProviderRequestError("ERR_PIXELROUTER_KEY");
+    if (idempotencyKey !== undefined && (typeof idempotencyKey !== "string" || !idempotencyKeyPattern.test(idempotencyKey))) {
+        throw new ProviderRequestError("ERR_PIXELROUTER_PARAMETER");
+    }
     // A quote is read-only. Only an ambiguous response to the actual paid POST
     // can leave a submission in need of manual recovery.
     const phase = idempotencyKey ? "submit" : "poll";
@@ -34,12 +38,23 @@ async function call(request: { connection?: ProviderConnectionContext; signal?: 
             },
             body: body && JSON.stringify(body),
         });
-        if (response.status === 422 && body) {
+        if ((response.status === 422 || response.status === 403) && body) {
             // Keep only the stable machine code. Error text may include user input.
-            const bytes = await readBoundedResponse(response, { signal: transport.signal, maxBytes: 16 * 1024 });
-            const data = JSON.parse(bytes.toString("utf8"));
-            throw new ProviderRequestError(data?.code === "max_cost_exceeded"
-                ? "ERR_PIXELROUTER_BUDGET" : "ERR_PIXELROUTER_PARAMETER");
+            let code: unknown;
+            try {
+                const bytes = await readBoundedResponse(response, { signal: transport.signal, maxBytes: 16 * 1024 });
+                const data = JSON.parse(bytes.toString("utf8"));
+                code = data && typeof data === "object" && !Array.isArray(data) ? (data as Data).code : undefined;
+            } catch {
+                code = undefined;
+            }
+            if (code === "content_policy") throw new ProviderRequestError("ERR_PIXELROUTER_CONTENT_POLICY");
+            if (response.status === 422) {
+                if (code === "max_cost_exceeded") throw new ProviderRequestError("ERR_PIXELROUTER_BUDGET");
+                if (code === "unavailable") throw new ProviderRequestError("ERR_PIXELROUTER_UNAVAILABLE");
+                throw new ProviderRequestError("ERR_PIXELROUTER_PARAMETER");
+            }
+            throw providerHttpError("PIXELROUTER", phase, response.status, response.headers.get("retry-after"));
         }
         if (!response.ok) {
             await response.body?.cancel().catch(() => undefined);
@@ -55,8 +70,9 @@ async function call(request: { connection?: ProviderConnectionContext; signal?: 
 
 export async function testPixelRouterConnection(connection: ProviderConnectionContext, signal?: AbortSignal): Promise<void> {
     const result = await call({ connection, signal }, "/balance");
-    if (typeof result.available_usd !== "number" || typeof result.frozen !== "boolean")
+    if (typeof result.available_usd !== "number" || !Number.isFinite(result.available_usd) || typeof result.frozen !== "boolean")
         throw invalidProviderResponse("PIXELROUTER", "poll");
+    if (result.frozen) throw new ProviderRequestError("ERR_PIXELROUTER_ACCOUNT_FROZEN");
 }
 
 function input(request: ProviderGenerationRequest) {
@@ -88,10 +104,18 @@ function input(request: ProviderGenerationRequest) {
 }
 
 function interpret(result: Data, op: Operation, phase: "submit" | "poll") {
-    if (result.id !== op.id || result.model !== op.model || result.type !== op.type ||
-        !cost(result.cost_usd) || result.cost_usd > op.maxCost) throw invalidProviderResponse("PIXELROUTER", phase);
-    if (result.status === "pending" || result.status === "unknown") return { status: "IN_PROGRESS" as const, operation: op };
+    if (result.id !== op.id
+        || (result.model != null && result.model !== op.model)
+        || (result.type != null && result.type !== op.type)
+        || (result.cost_usd != null && (!cost(result.cost_usd) || result.cost_usd > op.maxCost))) {
+        throw invalidProviderResponse("PIXELROUTER", phase);
+    }
     if (result.status === "failed") return { status: "FAILED" as const, error: "ERR_PIXELROUTER_GENERATION" };
+    if (result.status === "unknown") return { status: "IN_PROGRESS" as const, operation: op };
+    if (result.model !== op.model || result.type !== op.type || !cost(result.cost_usd)) {
+        throw invalidProviderResponse("PIXELROUTER", phase);
+    }
+    if (result.status === "pending") return { status: "IN_PROGRESS" as const, operation: op };
     if (result.status !== "completed") throw invalidProviderResponse("PIXELROUTER", phase);
     try {
         return { status: "COMPLETED" as const, assets: [{ url: publicMediaUrl(result.output, "ERR_PIXELROUTER_MEDIA_URL") }] };
@@ -103,18 +127,22 @@ export class PixelRouterProvider implements GenerationProvider {
 
     async submit(request: ProviderGenerationRequest): Promise<ProviderSubmission> {
         const body = input(request);
+        const idempotencyKey = request.clientTaskId === undefined ? randomUUID() : request.clientTaskId;
+        if (typeof idempotencyKey !== "string" || !idempotencyKeyPattern.test(idempotencyKey)) {
+            throw new ProviderRequestError("ERR_PIXELROUTER_PARAMETER");
+        }
         const quote = await call(request, "/quotes", body);
         const model = quote.model;
         if (typeof model !== "string" || !/^[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(model)
             || (body.model !== "auto" && model !== body.model) || quote.type !== body.type || !cost(quote.cost_usd))
             throw new ProviderRequestError("ERR_PIXELROUTER_QUOTE");
         const backup = quote.fallback_cost_usd;
-        if (backup !== undefined && (!body.auto_fallback || !cost(backup))) throw new ProviderRequestError("ERR_PIXELROUTER_QUOTE");
-        const ceiling = Math.max(quote.cost_usd, backup ?? 0);
+        if (backup != null && (!body.auto_fallback || !cost(backup))) throw new ProviderRequestError("ERR_PIXELROUTER_QUOTE");
+        const ceiling = Math.max(quote.cost_usd, typeof backup === "number" ? backup : 0);
         if (ceiling > body.max_cost) throw new ProviderRequestError("ERR_PIXELROUTER_BUDGET");
         // Pin Auto's selection. Generation requires a positive cap even on a zero-cost account.
         const maxCost = ceiling || body.max_cost;
-        const result = await call(request, "/generations", { ...body, model, max_cost: maxCost }, request.clientTaskId || randomUUID());
+        const result = await call(request, "/generations", { ...body, model, max_cost: maxCost }, idempotencyKey);
         if (typeof result.id !== "string" || !receiptId.test(result.id)) throw invalidProviderResponse("PIXELROUTER", "submit");
         const parsed = interpret(result, { version: 1, id: result.id, model, type: body.type, maxCost }, "submit");
         if (parsed.status === "FAILED") throw new ProviderRequestError(parsed.error);
