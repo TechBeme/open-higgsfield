@@ -221,14 +221,23 @@ test("bounded run and adaptive sleeps avoid busy polling and preserve safe expir
     assert.equal((await h.store.getTask(result.task_id)).error_message, "ERR_GENERATION_QUEUE_EXPIRED");
 });
 
-test("SDK security overrides preserve each reviewed minimatch consumer's actual API", () => {
+test("SDK security overrides preserve each reviewed minimatch and semver consumer's actual API", () => {
     const rootRequire = createRequire(import.meta.url);
     for (const consumer of ["@vercel/queue", "@oclif/core", "@swc/cli", "filelist"]) {
         const require = createRequire(rootRequire.resolve(consumer));
         const mm = require("minimatch");
-        assert.equal(require("minimatch/package.json").version, "11.0.1");
+        assert.equal(require("minimatch/package.json").version, "11.0.19");
         assert.equal(mm.minimatch("src/workflows/generation.ts", "src/**/*.ts"), true);
         assert.deepEqual(mm.match(["image.png", "video.mp4"], "*.png"), ["image.png"]);
+    }
+    const workflowRequire = createRequire(rootRequire.resolve("workflow"));
+    for (const consumer of ["@workflow/core", "@workflow/next"]) {
+        const require = createRequire(workflowRequire.resolve(consumer));
+        const semver = require("semver");
+        assert.equal(require("semver/package.json").version, "7.8.6");
+        assert.equal(semver.valid("16.5.3"), "16.5.3");
+        assert.equal(semver.satisfies("16.5.3", ">=16.0.0"), true);
+        assert.equal(semver.gte("16.5.3", "16.0.0"), true);
     }
 });
 
