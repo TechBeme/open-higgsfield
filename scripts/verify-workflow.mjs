@@ -221,23 +221,69 @@ test("bounded run and adaptive sleeps avoid busy polling and preserve safe expir
     assert.equal((await h.store.getTask(result.task_id)).error_message, "ERR_GENERATION_QUEUE_EXPIRED");
 });
 
-test("SDK security overrides preserve each reviewed minimatch and semver consumer's actual API", () => {
-    const rootRequire = createRequire(import.meta.url);
-    for (const consumer of ["@vercel/queue", "@oclif/core", "@swc/cli", "filelist"]) {
-        const require = createRequire(rootRequire.resolve(consumer));
-        const mm = require("minimatch");
-        assert.equal(require("minimatch/package.json").version, "11.0.19");
-        assert.equal(mm.minimatch("src/workflows/generation.ts", "src/**/*.ts"), true);
-        assert.deepEqual(mm.match(["image.png", "video.mp4"], "*.png"), ["image.png"]);
+async function readInstalledPackageVersion(resolver, pkgName) {
+    let dir = path.dirname(resolver.resolve(pkgName));
+    while (true) {
+        try {
+            const manifest = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
+            if (manifest.name === pkgName) return manifest.version;
+        } catch {}
+        const parent = path.dirname(dir);
+        if (parent === dir) throw new Error(`Could not locate package.json for ${pkgName}`);
+        dir = parent;
     }
+}
+
+test("SDK security overrides and transitive dependency resolutions preserve reviewed APIs without downgrading newer OIDC trees", async () => {
+    const rootRequire = createRequire(import.meta.url);
     const workflowRequire = createRequire(rootRequire.resolve("workflow"));
+    const coreRequire = createRequire(workflowRequire.resolve("@workflow/core"));
+    const cliRequire = createRequire(workflowRequire.resolve("@workflow/cli/package.json"));
+    const worldVercelRequire = createRequire(coreRequire.resolve("@workflow/world-vercel"));
+    const functionsRequire = createRequire(coreRequire.resolve("@vercel/functions"));
+    const blobRequire = createRequire(rootRequire.resolve("@vercel/blob"));
+    const gatewayRequire = createRequire(rootRequire.resolve("@ai-sdk/gateway"));
+
+    // Active minimatch@11.0.19 security overrides.
+    const queueRequire = createRequire(worldVercelRequire.resolve("@vercel/queue"));
+    const oclifRequire = createRequire(cliRequire.resolve("@oclif/core"));
+    for (const [label, require] of [["@vercel/queue", queueRequire], ["@oclif/core", oclifRequire]]) {
+        const mm = require("minimatch");
+        assert.equal(require("minimatch/package.json").version, "11.0.19", label);
+        assert.equal(mm.minimatch("src/workflows/generation.ts", "src/**/*.ts"), true, label);
+        assert.deepEqual(mm.match(["image.png", "video.mp4"], "*.png"), ["image.png"], label);
+    }
+
+    // filelist resolves patched minimatch@5.x natively without an override.
+    const ejsRequire = createRequire(oclifRequire.resolve("ejs"));
+    const jakeRequire = createRequire(ejsRequire.resolve("jake"));
+    const filelistRequire = createRequire(jakeRequire.resolve("filelist"));
+    const filelistMm = filelistRequire("minimatch");
+    assert.equal(await readInstalledPackageVersion(filelistRequire, "minimatch"), "5.1.9");
+    assert.deepEqual(filelistMm.match(["image.png", "video.mp4"], "*.png"), ["image.png"]);
+
+    // Upstream @workflow/core and @workflow/next now adopt patched semver@7.8.6 natively.
     for (const consumer of ["@workflow/core", "@workflow/next"]) {
         const require = createRequire(workflowRequire.resolve(consumer));
         const semver = require("semver");
-        assert.equal(require("semver/package.json").version, "7.8.6");
-        assert.equal(semver.valid("16.5.3"), "16.5.3");
-        assert.equal(semver.satisfies("16.5.3", ">=16.0.0"), true);
-        assert.equal(semver.gte("16.5.3", "16.0.0"), true);
+        assert.equal(require("semver/package.json").version, "7.8.6", consumer);
+        assert.equal(semver.valid("16.5.3"), "16.5.3", consumer);
+        assert.equal(semver.satisfies("16.5.3", ">=16.0.0"), true, consumer);
+        assert.equal(semver.gte("16.5.3", "16.0.0"), true, consumer);
+    }
+
+    // Scoped @vercel/oidc@3.8.10 override patches only @vercel/blob's OIDC copy without downgrading 5.x/6.x trees.
+    for (const [label, parentRequire, expectedOidc, expectedCliConfig] of [
+        ["@vercel/blob", blobRequire, "3.8.10", "0.3.6"],
+        ["@vercel/functions", functionsRequire, "5.1.0", "0.5.0"],
+        ["@vercel/queue", queueRequire, "5.1.0", "0.5.0"],
+        ["@workflow/world-vercel", worldVercelRequire, "6.0.5", "0.6.1"],
+        ["@ai-sdk/gateway", gatewayRequire, "6.0.4", "0.6.1"],
+    ]) {
+        const oidcEntry = parentRequire.resolve("@vercel/oidc");
+        assert.equal(await readInstalledPackageVersion(parentRequire, "@vercel/oidc"), expectedOidc, label);
+        const oidcRequire = createRequire(oidcEntry);
+        assert.equal(await readInstalledPackageVersion(oidcRequire, "@vercel/cli-config"), expectedCliConfig, label);
     }
 });
 

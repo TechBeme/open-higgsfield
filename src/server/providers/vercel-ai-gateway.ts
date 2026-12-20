@@ -193,9 +193,17 @@ export class VercelAiGatewayProvider implements GenerationProvider {
             operation: request.operation,
             assets: result.videos.map((video) => {
                 if (video.type === "url") return { url: publicMediaUrl(video.url, "ERR_GATEWAY_OUTPUT"), mimeType: video.mediaType };
-                const data = video.type === "base64" ? Buffer.from(video.data, "base64") : video.data;
-                if (!(data instanceof Uint8Array) || !data.byteLength) throw invalidProviderResponse("GATEWAY", "poll");
-                return { data, mimeType: video.mediaType };
+                if (video.type === "base64") {
+                    if (typeof video.data !== "string") throw invalidProviderResponse("GATEWAY", "poll");
+                    const data = Buffer.from(video.data, "base64");
+                    if (!data.byteLength) throw invalidProviderResponse("GATEWAY", "poll");
+                    return { data, mimeType: video.mediaType };
+                }
+                if (video.type === "binary") {
+                    if (!(video.data instanceof Uint8Array) || !video.data.byteLength) throw invalidProviderResponse("GATEWAY", "poll");
+                    return { data: video.data, mimeType: video.mediaType };
+                }
+                throw invalidProviderResponse("GATEWAY", "poll");
             }),
         };
     }
