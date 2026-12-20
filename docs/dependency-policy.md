@@ -108,50 +108,94 @@ merge.
 
 ## Blob SDK transitive security patch
 
-`@vercel/blob` 2.8.2 resolves OIDC 3.8.10, which pins `@vercel/cli-config` 0.3.1
-and vulnerable Zod 4.1.11 (GHSA-mrhx-c7xc-m3w5). A narrowly scoped npm override
-selects the official cli-config 0.3.6 patch, whose Zod constraint is `^4.6.6`.
-This retains the OIDC major required by Blob rather than forcing a major SDK
-upgrade or accepting a production advisory. On 2026-12-19, the transitive
-`undici` copy under `@vercel/blob` (`^6.23.0`) was also updated in-range from
-`6.29.1` to `6.29.2`, closing the 4 advisories published on 2026-12-04 (3 High,
-1 Low). Revisit the `@vercel/cli-config` override when Blob's supported OIDC
-range includes an upstream corrected dependency chain. The lockfile, regression
-suite and both audit gates must pass with these patches.
+`@vercel/blob` 2.9.0 (`^2.9.0`, remaining on the `2.x` line; major `3.0.0` is
+tracked separately) resolves `@vercel/oidc` 3.8.10 (`^3.6.1`), which pins
+`@vercel/cli-config` 0.3.1 and vulnerable Zod 4.1.11 (GHSA-mrhx-c7xc-m3w5). A
+narrowly scoped npm override (`"@vercel/oidc@3.8.10": { "@vercel/cli-config":
+"0.3.6" }`) selects the official `cli-config` 0.3.6 patch, whose Zod constraint
+is `^4.6.6`, while pinning Blob's OIDC copy at `3.8.10` and leaving newer
+`@vercel/oidc` majors (`5.1.0` under `@vercel/functions`/`@vercel/queue` with
+`@vercel/cli-config` `0.5.0`, and `6.0.4`/`6.0.5` under
+`@ai-sdk/gateway`/`@workflow/world-vercel` with `@vercel/cli-config` `0.6.1`)
+untouched. This retains the OIDC major required by Blob `2.x` rather than
+forcing a major SDK upgrade or accepting a production advisory. The transitive
+`undici` copy under `@vercel/blob` (`^6.23.0`) remains at `6.29.2`, closing the
+4 advisories published on 2026-12-04 (3 High, 1 Low). Retire the
+`@vercel/oidc@3.8.10` override when upgrading `@vercel/blob` to `3.x` (which
+adopts `@vercel/oidc` `^6.0.4`) or if an upstream `3.x` patch fixes it. The
+lockfile, regression suite and both audit gates must pass with this patch.
 
 ## Workflow SDK transitive security patches
 
-`workflow` 5.3.0 introduces runtime/build dependencies with older Zod, Undici,
-minimatch and semver pins. The committed overrides select:
+`workflow` 5.13.1 natively resolves `zod` (`~4.6.7`, with `@vercel/cli-auth`
+`0.4.4` on `^4.6.6`), `undici` (`7.30.5` in `@workflow/world-local` `5.7.2` and
+`@workflow/world-vercel` `5.13.1`), and `semver` (`7.8.6` in `@workflow/core`
+`5.13.1` and `@workflow/next` `5.1.18`), and moves `@swc/cli` to an optional
+peer dependency of `@workflow/nest` `5.2.9`. Accordingly, the previously
+committed `zod`, `undici@7.30.0`, `@swc/cli`, and `@workflow/core`/`@workflow/next`
+`semver` overrides have been retired. The `filelist` `minimatch` override was
+also retired because `filelist` `1.0.6` (`^5.0.1`) resolves natively to
+`minimatch` `5.1.9`, which is patched against all `5.x` advisories (`< 5.1.8`)
+and outside the `7.x–11.x` advisory ranges.
 
-- the existing direct `zod` (`$zod`, `4.6.7`);
-- `undici@7.30.5` for the pinned `7.30.0` copies (`@workflow/world-local` and
-  `@workflow/world-vercel`), closing 19 advisories published on `7.x` between
-  `7.30.1` and `7.30.5` (13 from 2026-12-04: 7 High, 4 Medium, 2 Low; plus 6
-  from 2026-11-05: 1 High, 5 Medium);
-- `minimatch@11.0.19` for `@vercel/queue`, `@oclif/core`, `@swc/cli` and
-  `filelist`, closing `GHSA-cf2h-pxjq-68xw`, `GHSA-c859-jr93-m5j4` and
-  subsequent `11.0.x` advisories through `11.0.14` while preserving their
-  reviewed named `minimatch()` / `match()` APIs;
-- `semver@7.8.6` for `@workflow/core` and `@workflow/next` (which pin exact
-  `7.7.4`), closing `GHSA-rfgr-cjwv-66j6` while preserving `semver.valid()`,
-  `semver.satisfies()` and `semver.gte()`.
+The remaining active Workflow-related overrides select:
 
-Regression tests in `scripts/verify-workflow.mjs` exercise all reviewed override
-consumers. This adds no audit exception. Revisit overrides when `workflow` is
-upgraded to releases that adopt fixed upstream versions. Clean install,
-production build, SDK runtime smoke, regressions and both audit gates must pass;
-do not run concurrent npm mutations on one dependency tree.
+- `minimatch@11.0.19` for `@vercel/queue` (`0.12.1`, `^10.2.4`) and
+  `@oclif/core` (`4.11.4`, `^10.2.5`), closing `GHSA-g3hv-75wg-m249`,
+  `GHSA-cf2h-pxjq-68xw`, `GHSA-c859-jr93-m5j4` and subsequent `11.0.x`
+  advisories through `11.0.14` while preserving their reviewed named
+  `minimatch()` / `match()` APIs.
 
-**Tracked out-of-scope residual advisories under `workflow@5.3.0`:**
-`@workflow/web@5.0.7` has one published moderate repository advisory
-(`GHSA-f84v-m5cx-h8jj`, patched in `5.3.2`), and its transitive dependency
-`srvx@0.12.8` (`^0.12.4`) has two published moderate repository advisories
-(`GHSA-9wvx-gmp5-6r74` and `GHSA-w2h4-3wg9-55gj`, patched only in breaking
-`1.0.9`). Neither is reported in the current npm audit feed yet; upgrading
-`workflow` is tracked in a separate follow-up PR, and the fail-closed audit gate
-will intentionally flag them if promoted to the global npm advisory database
-before that upgrade lands.
+Regression tests in `scripts/verify-workflow.mjs` exercise the active
+`minimatch` overrides, `filelist`'s native `minimatch@5.1.9`, `@workflow/core`
+and `@workflow/next`'s native `semver@7.8.6`, and all `@vercel/oidc` /
+`@vercel/cli-config` resolution chains (`3.8.10 -> 0.3.6`, `5.1.0 -> 0.5.0`,
+`6.0.4/6.0.5 -> 0.6.1`). This adds no audit exception. Revisit the remaining
+`minimatch` overrides when `@vercel/queue` and `@oclif/core` adopt patched
+upstream versions. Clean install, production build, SDK runtime smoke,
+regressions and both audit gates must pass; do not run concurrent npm mutations
+on one dependency tree.
+
+**Resolved and tracked residual advisories under `workflow@5.13.1`:**
+- **Resolved:** `@workflow/web` `GHSA-f84v-m5cx-h8jj` (patched in `5.3.2`) is
+  closed by `workflow@5.13.1`, which bundles `@workflow/web@5.6.9`.
+- **Tracked residual:** `@workflow/web@5.6.9` still depends on `srvx@^0.12.4`
+  (`0.12.8`), which has two published moderate repository advisories
+  (`GHSA-9wvx-gmp5-6r74` and `GHSA-w2h4-3wg9-55gj`, patched only in breaking
+  `1.0.9`). Neither is reported in the current npm audit feed yet; the
+  fail-closed audit gate will intentionally flag them if promoted to the global
+  npm advisory database before `@workflow/web` adopts `srvx@^1.0.9`.
+
+## Curated production library update (2026-12-19)
+
+Stacked on top of the security maintenance update, curated production
+dependencies were updated and verified on Node 22.24.0 / npm 10.9.9:
+
+- **Vercel AI SDK and Gateway (`ai@^7.1.15`, `@ai-sdk/gateway@^4.0.176`):**
+  Advanced `ai` from `^7.0.153` to minor `^7.1.15` (the `7.0.x` patch line
+  ended at `7.0.189` on 2026-12-03, and `^7.0.x` naturally resolves into `7.1.x`)
+  paired with `@ai-sdk/gateway@4.0.176` (dropping `@vercel/oidc@3.2.0` in favor
+  of `6.0.4`, redacting Anthropic MCP auth headers in telemetry copies, and
+  reporting QuiverAI SVG outputs as `image/svg+xml`). Because
+  `@ai-sdk/provider@4.0.36+` added `{ type: "uploaded" }` to
+  `VideoModelV4VideoData`, `VercelAiGatewayProvider.poll` in
+  `src/server/providers/vercel-ai-gateway.ts` explicitly handles only `"url"`,
+  `"base64"`, and `"binary"` video outputs and rejects `"uploaded"` or unknown
+  variants via `invalidProviderResponse("GATEWAY", "poll")`
+  (`ERR_GATEWAY_RESPONSE`), covered by regression tests in
+  `scripts/verify-provider-contracts.mjs`.
+- **Workflow SDK (`workflow@^5.13.1`):** Upgraded from `^5.3.0`, retiring 6
+  overrides (`zod`, `undici@7.30.0`, `@swc/cli`, `@workflow/core`/`@workflow/next`
+  `semver`, and `filelist` `minimatch`), narrowing `@vercel/cli-config` to
+  `@vercel/oidc@3.8.10`, and closing `@workflow/web` `GHSA-f84v-m5cx-h8jj`.
+- **UI, storage, and database production libraries:** Updated `tailwind-merge`
+  from `^3.7.0` to `^3.7.3` (skipping `3.7.1`, whose `text-*`/`leading-*` change
+  was reverted in `3.7.2`), `@vercel/blob` to `^2.9.0`, `@aws-sdk/client-s3` and
+  `@aws-sdk/s3-request-presigner` to `^3.1194.0`, `@neondatabase/serverless` to
+  `^1.2.2`, `lucide-react` to `^1.94.0`, `react-hook-form` to `^7.94.0`, and
+  aligned `sharp` in `package.json` to `^0.35.6` to match the lockfile and
+  `next@16.5.3`. `@hookform/resolvers`, `framer-motion`, `typescript`, and
+  `eslint` remain intentionally untouched.
 
 ## Security maintenance update (2026-12-19)
 
