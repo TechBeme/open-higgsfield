@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createModuleLoader } from "./test-module-loader.mjs";
 
-function fixture({ denial = null, failStore = false, providerId = "google-ai-studio", fetcher, globals = {} } = {}) {
+function fixture({ denial = null, failStore = false, providerId = "google-ai-studio", secret = "synthetic-key", fetcher, globals = {} } = {}) {
     const calls = { reads: 0, writes: 0, fetch: 0 };
-    const connection = { id: "conn_fixture", providerId, label: "Fixture", enabled: true, secretConfigured: true, secret: "synthetic-key" };
+    const connection = { id: "conn_fixture", providerId, label: "Fixture", enabled: true, secretConfigured: true, secret };
     const read = async value => { calls.reads++; if (failStore) throw new Error("database password=synthetic-sensitive-detail"); return value; };
     const write = async value => { calls.writes++; if (failStore) throw new Error("database password=synthetic-sensitive-detail"); return value; };
     const loader = createModuleLoader({ mocks: {
@@ -38,6 +38,53 @@ const emptyRoutes = [["providers/[id]", "DELETE"], ["providers/[id]/test", "POST
 function request(file, method, options = {}) {
     return new Request(`http://localhost/api/${file.replace("[id]", "conn_fixture")}`, { method, ...options });
 }
+
+test("Pixel Router health checks the Live balance without generating or exposing account details", async () => {
+    const secret = "pr_live_" + "a".repeat(64);
+    const balance = { sandbox: false, available_usd: 4.25, key_remaining_usd: null, frozen: false };
+    for (const [status, payload, healthy, expectedError] of [
+        [200, balance, true, null],
+        [200, { ...balance, sandbox: true }, false, "ERR_PIXELROUTER_RESPONSE"],
+        [200, { ...balance, frozen: true }, false, "ERR_PIXELROUTER_ACCOUNT_FROZEN"],
+        [200, { ...balance, available_usd: "4.25" }, false, "ERR_PIXELROUTER_RESPONSE"],
+        [200, { ...balance, available_usd: null }, false, "ERR_PIXELROUTER_RESPONSE"],
+        [401, { error: "synthetic-sensitive" }, false, "ERR_PIXELROUTER_HTTP_401"],
+    ]) {
+        const requests = [];
+        const f = fixture({ providerId: "pixelrouter", secret, fetcher: async (url, init) => {
+            requests.push(new Request(url, init));
+            return Response.json(payload, { status });
+        } });
+        const response = await f.invoke("providers/[id]/test", "POST", request("providers/[id]/test", "POST"));
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0].method, "GET");
+        assert.equal(requests[0].url, "https://pixelrouter.ai/v1/balance");
+        assert.equal(requests[0].headers.get("authorization"), "Bearer " + secret);
+        assert.equal(response.status, healthy ? 200 : 502);
+        assert.equal(f.calls.writes, 1);
+        const body = await response.json();
+        if (healthy) assert.deepEqual(body, { status: "healthy" });
+        else assert.equal(body.error, expectedError);
+        assert.doesNotMatch(JSON.stringify(body), /pr_live_|available_usd|synthetic-sensitive/);
+    }
+});
+
+test("Pixel Router catalog discovery reports manual mode without external requests or writes", async () => {
+    const f = fixture({ providerId: "pixelrouter", secret: "pr_live_" + "a".repeat(64) });
+    const response = await f.invoke("catalog/discover", "POST", request("catalog/discover", "POST", {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerId: "pixelrouter" }),
+    }));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.providerId, "pixelrouter");
+    assert.equal(body.status, "manual");
+    assert.deepEqual(body.models, []);
+    assert.equal(typeof body.message, "string");
+    assert.ok(body.message.length > 0);
+    assert.equal(f.calls.fetch, 0);
+    assert.equal(f.calls.writes, 0);
+});
 
 test("Runware health authenticates with a non-generating model search and detects 200 error envelopes", async () => {
     for (const valid of [true, false]) {

@@ -5,7 +5,7 @@
 
   **The open-source, multi-provider alternative to Higgsfield for AI image and video generation.**
 
-  Generate with Magnific, Google AI Studio, Google Vertex AI, Vercel AI Gateway, ToAPIs, and Runware models from one focused creative studio.
+  Generate with Magnific, Google AI Studio, Google Vertex AI, Vercel AI Gateway, ToAPIs, Runware, and Pixel Router models from one focused creative studio.
 
   <p>
     <a href="https://openhiggs.techbe.me"><strong>UI Preview</strong></a>
@@ -43,7 +43,7 @@ The hosted site is an interface preview; generation may be disabled. To generate
 AI media models are spread across providers, dashboards, payload formats, and incompatible controls. Open-Higgsfield brings them into one fast visual workspace:
 
 - **Generate images and videos in the same studio** without switching products.
-- **Choose image and video models** across Magnific, Google AI Studio, Vertex AI, Vercel AI Gateway, ToAPIs, and Runware.
+- **Choose image and video models** across Magnific, Google AI Studio, Vertex AI, Vercel AI Gateway, ToAPIs, Runware, and Pixel Router.
 - **Use the right controls for every model** with capability-driven aspect ratios, resolutions, duration, seed, CFG, safety, and audio options.
 - **Work with references naturally** through image-to-image, image-to-video, start/end frames, video, and audio inputs.
 - **Switch providers without relearning the interface** because tasks, progress, errors, and outputs use one consistent workflow.
@@ -95,12 +95,15 @@ Connect a provider from **Providers**, or configure its environment credentials.
 | Vercel AI Gateway | 45 | 39 | `AI_GATEWAY_API_KEY` |
 | ToAPIs | 51 | 51 | `TOAPIS_API_KEY` |
 | Runware | 191 | 110 | `RUNWARE_API_KEY` |
+| Pixel Router | 13 + Auto | 11 + Auto | `PIXELROUTER_API_KEY` |
 
-Counts verified against `/api/catalog` on November 4, 2026. Entries include workflow variants, not just distinct upstream models. Only enabled models from connected providers appear in the Studio.
+Counts verified against `/api/catalog` on December 19, 2026. Entries include workflow variants, not just distinct upstream models. Only enabled models from connected providers appear in the Studio.
 
 The catalog includes Gemini Image, Veo, Flux, Recraft, GPT Image, Kling, Wan, Runway, Seedance, Seedream, PixVerse, LTX, MiniMax, Z-Image, and OmniHuman. Model availability, pricing, quotas, and preview access are controlled by each upstream provider.
 
 Runware includes all 301 live image/video models with a callable AIR in the official index (191 images and 110 videos), with schema validation and asynchronous task tracking. All are enabled by default; each installation can choose which models to display. See [Runware integration](docs/runware-models.md) for coverage and limits.
+
+Pixel Router supports a named model or Auto. Each request checks the price against a per-output limit before generation.
 
 See [Providers and models](docs/providers.md) for credentials, provider behavior, and extension instructions.
 
@@ -135,7 +138,7 @@ See [Providers and models](docs/providers.md) for credentials, provider behavior
 - Shared UI components following shadcn conventions, built on Base UI primitives
 - SWR for client data and next-intl for English, Brazilian Portuguese, and Spanish
 - Capability-driven model catalog and provider-neutral generation contracts
-- Magnific API, Google Gen AI SDK, Vertex AI, Vercel AI Gateway, ToAPIs, and Runware
+- Magnific API, Google Gen AI SDK, Vertex AI, Vercel AI Gateway, ToAPIs, Runware, and Pixel Router
 - Private Vercel Blob/S3 media and signed reference URLs; legacy Cloudinary support
 - PostgreSQL/Neon task history, or an explicit single-process local store
 
@@ -153,12 +156,14 @@ flowchart LR
     R --> W[Vercel AI Gateway]
     R --> O[ToAPIs]
     R --> X[Runware]
+    R --> P[Pixel Router]
     F --> T[Normalized tasks and assets]
     G --> T
     V --> T
     W --> T
     O --> T
     X --> T
+    P --> T
     T --> U
 ```
 
@@ -238,6 +243,9 @@ TOAPIS_API_KEY=
 
 # Runware
 RUNWARE_API_KEY=
+
+# Pixel Router
+PIXELROUTER_API_KEY=
 
 # Optional durable media and reference uploads (private Blob store)
 # ASSET_STORAGE_MODE=vercel-blob
