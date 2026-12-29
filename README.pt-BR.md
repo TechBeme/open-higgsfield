@@ -27,7 +27,7 @@
     <a href="https://github.com/TechBeme/open-higgsfield/stargazers"><img alt="Estrelas no GitHub" src="https://img.shields.io/github/stars/TechBeme/open-higgsfield?style=social" /></a>
   </p>
 
-  **Idiomas:** [🇺🇸 English](README.md) · 🇧🇷 Português · [🇪🇸 Español](README.es.md)
+  **Idiomas:** [🇺🇸 English](README.md) · 🇧🇷 Português · [🇪🇸 Español](README.es.md) · [🇨🇳 简体中文](README.zh-CN.md)
 
   <p>
     <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FTechBeme%2Fopen-higgsfield"><img alt="Deploy com Vercel" src="https://vercel.com/button" /></a>
