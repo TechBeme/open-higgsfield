@@ -16,6 +16,7 @@ Sources verified on 2026-11-02 unless otherwise noted:
 | `magnific.png` | [Magnific documentation](https://docs.magnific.com/introduction): [192 px dark-theme icon](https://docs.magnific.com/mintlify-assets/_mintlify/favicons/magnific/Wip97Ky32re5bOqN/_generated/favicon-dark/android-chrome-192x192.png) |
 | `runware.svg` | [Runware documentation](https://runware.ai/docs/): [official favicon](https://runware.ai/docs/favicon.svg), retrieved 2026-11-03 |
 | `pixelrouter.svg` | [Pixel Router](https://pixelrouter.ai/): [official favicon](https://pixelrouter.ai/icon.svg), retrieved 2026-12-18 |
+| `aiapi-network.svg` | [AI API](https://aiapi.network/): [logo](https://aiapi.network/brand/icon.svg), retrieved 2026-12-31 |
 
 The application serves these files locally. `ProviderMark` preserves their aspect
 ratios and uses the same assets in provider cards, provider details and model pickers.

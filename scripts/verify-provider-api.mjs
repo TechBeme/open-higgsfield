@@ -165,10 +165,11 @@ test("provider deletion and health tests require an empty body", async () => {
 });
 
 test("provider health tests release unused bodies for successful and failed credentials", async () => {
-    for (const providerId of ["google-ai-studio", "vercel-ai-gateway"]) for (const status of [200, 401]) {
+    for (const providerId of ["google-ai-studio", "vercel-ai-gateway", "aiapi-network"]) for (const status of [200, 401]) {
         let cancelled = 0;
         const f = fixture({ providerId, fetcher: async (url, init) => {
-            assert.equal(new URL(url).hostname, providerId === "google-ai-studio" ? "generativelanguage.googleapis.com" : "ai-gateway.vercel.sh");
+            assert.equal(new URL(url).hostname, { "google-ai-studio": "generativelanguage.googleapis.com", "vercel-ai-gateway": "ai-gateway.vercel.sh", "aiapi-network": "api.aiapi.network" }[providerId]);
+            assert.equal(init.headers[providerId === "google-ai-studio" ? "x-goog-api-key" : "Authorization"], providerId === "google-ai-studio" ? "synthetic-key" : "Bearer synthetic-key");
             assert.equal(init.signal.aborted, false);
             return new Response(new ReadableStream({ cancel() { cancelled++; } }), { status });
         } });
@@ -181,7 +182,7 @@ test("provider health tests release unused bodies for successful and failed cred
 });
 
 test("provider health propagates client cancellation and deadlines without changing health", async () => {
-    for (const providerId of ["google-ai-studio", "vercel-ai-gateway"]) for (const timeout of [false, true]) {
+    for (const providerId of ["google-ai-studio", "vercel-ai-gateway", "aiapi-network"]) for (const timeout of [false, true]) {
         const controller = new AbortController();
         let fetchEntered;
         const entered = new Promise(resolve => { fetchEntered = resolve; });

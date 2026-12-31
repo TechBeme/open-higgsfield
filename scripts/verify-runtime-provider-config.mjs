@@ -82,7 +82,7 @@ test("removed Freepik connections and custom models cannot reenter the runtime c
         const definitions = loader.load("src/providers/definitions.ts");
         const catalog = loader.load("src/server/catalog/runtime.ts");
         assert.equal(definitions.isProviderId("freepik"), false);
-        assert.equal(definitions.PROVIDER_DEFINITIONS.length, 7);
+        assert.equal(definitions.PROVIDER_DEFINITIONS.length, 8);
         assert.deepEqual(Array.from(await store.listProviderConnections()), []);
         assert.equal(await store.getProviderConnection("retired_connection"), undefined);
         assert.equal(await store.selectProviderConnection("freepik"), undefined);
@@ -122,11 +122,11 @@ test("Studio lists only models from providers with enabled credentials", async (
             assert.equal((await catalog.getRuntimeCapabilityList(media)).length, 0);
             assert.ok((await catalog.getAllRuntimeCapabilities(media)).length > 0, "settings still expose disconnected models");
         }
-        for (const { id: providerId } of definitions.PROVIDER_DEFINITIONS) {
+        for (const { id: providerId, mediaTypes } of definitions.PROVIDER_DEFINITIONS) {
             const first = await store.saveProviderConnection({ providerId, label: "Disabled", secret: "synthetic-hidden-key", enabled: false });
             assert.equal((await store.getConnectedProviderIds()).has(providerId), false);
             const second = await store.saveProviderConnection({ providerId, label: "Active", secret: "synthetic-active-key", enabled: true });
-            for (const media of ["image", "video"]) {
+            for (const media of mediaTypes) {
                 const models = await catalog.getRuntimeCapabilityList(media);
                 assert.ok(models.length > 0, `${providerId} has ${media} models`);
                 assert.ok(models.every(model => model.provider === providerId));
@@ -166,6 +166,21 @@ test("Pixel Router reads only its server key and exposes its built-in image and 
         assert.ok(models.length && models.every(model => model.provider === "pixelrouter"));
         assert.ok(!JSON.stringify(models).includes(key));
     }
+});
+
+test("AI API reads only its server key and exposes its built-in image models", async t => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aiapi-network-connection-"));
+    t.after(() => fs.rm(directory, { recursive: true, force: true }));
+    const key = "synthetic-aiapi-network-key";
+    const loader = createModuleLoader({ env: { OPEN_HIGGSFIELD_STORAGE_DIR: directory, AIAPI_NETWORK_API_KEY: key } });
+    const store = loader.load("@/server/config/provider-store");
+    const catalog = loader.load("@/server/catalog/runtime");
+    assert.deepEqual(Array.from(await store.getConnectedProviderIds()), ["aiapi-network"]);
+    assert.equal((await store.resolveProviderConnection("aiapi-network")).secret, key);
+    const models = await catalog.getRuntimeCapabilityList("image");
+    assert.ok(models.length && models.every(model => model.provider === "aiapi-network"));
+    assert.ok(!JSON.stringify(models).includes(key));
+    assert.equal((await catalog.getRuntimeCapabilityList("video")).length, 0);
 });
 
 test("disabled saved connections override environment keys; keyless entries never connect", async () => {

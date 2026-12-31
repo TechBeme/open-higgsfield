@@ -10,6 +10,7 @@ const providerLogos = {
     magnific: "/providers/magnific.png",
     runware: "/providers/runware.svg",
     pixelrouter: "/providers/pixelrouter.svg",
+    "aiapi-network": "/providers/aiapi-network.svg",
 } satisfies Record<ProviderId, string>;
 
 export function ProviderMark({ id, large = false }: { id: string; large?: boolean }) {
