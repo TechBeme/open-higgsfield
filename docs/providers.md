@@ -111,6 +111,24 @@ the provider can fetch.
 The catalog is a snapshot of [Pixel Router models](https://pixelrouter.ai/v1/models).
 Update `src/server/catalog/pixelrouter.ts` to change the supported combinations.
 
+## AI API (aiapi.network)
+
+Create a key at [aiapi.network/keys](https://aiapi.network/keys) and add it under
+**Providers → AI API (aiapi.network) → Add connection**, or set
+`AIAPI_NETWORK_API_KEY` on the server. **Verify** reads `GET /v1/models`, which
+answers 401 to a wrong key and does not create a generation. Generations are paid
+from prepaid credit.
+
+The catalog holds three text-to-image models: `z-image-turbo`, `seedream-v5-5`
+(resolution) and `nano-banana-pro` (resolution and aspect ratio). Reference images
+and video are not wired up. Update `src/server/catalog/aiapi-network.ts` to change
+the models or settings.
+
+`POST /v1/images/generations` returns the image inside the answer, so there is no
+upstream task to poll. If the answer is lost, check the usage page of the account
+before submitting again. Current contract:
+[image generation](https://docs.aiapi.network/api-reference/images).
+
 ## Submission and recovery behavior
 
 Each provider submission is attempted once. Native Google retries are disabled;

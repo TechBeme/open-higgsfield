@@ -9,6 +9,7 @@ import { VIDEO_CAPABILITIES } from "./video";
 import { getMagnificContract } from "./magnific";
 import { getToapisContract } from "./toapis";
 import { getPixelRouterCapability } from "./pixelrouter";
+import { getAiApiNetworkCapability } from "./aiapi-network";
 import { getRunwareContract } from "./runware";
 
 const unsafeKeys = new Set(["__proto__", "prototype", "constructor"]);
@@ -107,6 +108,7 @@ export function assertCustomModelCapabilities(value: unknown, mediaType: "image"
     if (model.provider === "magnific" && !getMagnificContract(model.provider_model_id, mediaType)
         || model.provider === "toapis" && !getToapisContract(model.provider_model_id, mediaType, model.provider_action)
         || model.provider === "pixelrouter" && !getPixelRouterCapability(model.provider_model_id, mediaType)
+        || model.provider === "aiapi-network" && (mediaType !== "image" || !getAiApiNetworkCapability(model.provider_model_id))
         || model.provider === "runware" && !getRunwareContract(model.provider_model_id, mediaType)) throw new Error("ERR_CUSTOM_MODEL_ADAPTER_REQUIRED");
     if (model.provider !== "runware" && model.provider_model_id.includes("@")) throw new Error("ERR_CUSTOM_MODEL_INVALID");
     for (const fields of [model.custom_fields, model.media_slots]) {

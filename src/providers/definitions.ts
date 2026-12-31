@@ -92,6 +92,17 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
         discovery: "built-in",
         envKeys: ["PIXELROUTER_API_KEY"],
     },
+    {
+        id: "aiapi-network",
+        docsUrl: "https://docs.aiapi.network/api-reference/images",
+        label: "AI API (aiapi.network)",
+        description: "Text-to-image models from several labs through one API key.",
+        secretKind: "api-key",
+        mediaTypes: ["image"],
+        supportsMultipleConnections: true,
+        discovery: "built-in",
+        envKeys: ["AIAPI_NETWORK_API_KEY"],
+    },
 ];
 
 export function getProviderDefinition(id: ProviderId): ProviderDefinition {

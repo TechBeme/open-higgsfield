@@ -5,6 +5,8 @@ import { providerConfigFailure } from "@/server/http/provider-config";
 import { assertEmptyBody, RequestLimitError } from "@/server/http/request-limits";
 import { testRunwareConnection } from "@/server/providers/runware-client";
 import { testPixelRouterConnection } from "@/server/providers/pixelrouter";
+import { AIAPI_NETWORK_BASE_URL } from "@/server/providers/aiapi-network";
+import type { ProviderId } from "@/providers/types";
 
 export const runtime = "nodejs";
 
@@ -31,10 +33,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
                 throw error;
             }
         }
-        if (connection.providerId === "vercel-ai-gateway" || connection.providerId === "google-ai-studio") {
-            const gateway = connection.providerId === "vercel-ai-gateway";
-            const headers: Record<string, string> = { Accept: "application/json", ...(gateway ? { Authorization: `Bearer ${connection.secret}` } : { "x-goog-api-key": connection.secret }) };
-            const response = await fetch(gateway ? "https://ai-gateway.vercel.sh/v1/models" : "https://generativelanguage.googleapis.com/v1beta/models", { headers, signal, cache: "no-store" });
+        const modelListUrls: Partial<Record<ProviderId, string>> = {
+            "vercel-ai-gateway": "https://ai-gateway.vercel.sh/v1/models",
+            "google-ai-studio": "https://generativelanguage.googleapis.com/v1beta/models",
+            "aiapi-network": `${AIAPI_NETWORK_BASE_URL}/models`,
+        };
+        const modelListUrl = modelListUrls[connection.providerId];
+        if (modelListUrl) {
+            const headers: Record<string, string> = { Accept: "application/json", ...(connection.providerId === "google-ai-studio" ? { "x-goog-api-key": connection.secret } : { Authorization: `Bearer ${connection.secret}` }) };
+            const response = await fetch(modelListUrl, { headers, signal, cache: "no-store" });
             // Health only needs the status; release the unused model-list stream.
             await response.body?.cancel().catch(() => undefined);
             signal.throwIfAborted();

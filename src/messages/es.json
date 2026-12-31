@@ -270,6 +270,16 @@
     "ERR_PIXELROUTER_HTTP_403": "Esta clave de Pixel Router no tiene el permiso necesario.",
     "ERR_PIXELROUTER_HTTP_415": "Pixel Router no pudo leer un archivo de referencia. Usa un enlace HTTPS público a un tipo de medio compatible.",
     "ERR_PIXELROUTER_HTTP_429": "Pixel Router está al límite de su capacidad. Espera antes de volver a intentarlo.",
+    "ERR_AIAPI_NETWORK_MODEL": "Elige un modelo de imagen compatible de AI API.",
+    "ERR_AIAPI_NETWORK_PARAMETER": "Revisa el prompt y los ajustes de imagen de este modelo de AI API.",
+    "ERR_AIAPI_NETWORK_CONTENT_POLICY": "Las reglas de contenido del modelo bloquearon esta solicitud. Cambia el prompt.",
+    "ERR_AIAPI_NETWORK_RESPONSE": "AI API devolvió una respuesta inesperada. Revisa tu uso antes de volver a intentarlo.",
+    "ERR_AIAPI_NETWORK_OPERATION": "No se pudo verificar esta tarea de AI API. Genera la imagen de nuevo.",
+    "ERR_AIAPI_NETWORK_HTTP_401": "AI API no aceptó esta clave.",
+    "ERR_AIAPI_NETWORK_HTTP_402": "Revisa tu crédito de AI API y el límite mensual de la clave.",
+    "ERR_AIAPI_NETWORK_HTTP_403": "Esta clave de AI API está en pausa o no puede usar este modelo.",
+    "ERR_AIAPI_NETWORK_HTTP_429": "AI API recibió demasiadas solicitudes. Espera antes de volver a intentarlo.",
+    "ERR_AIAPI_NETWORK_HTTP_503": "Este modelo no está disponible en AI API en este momento. Inténtalo más tarde o elige otro modelo.",
     "ERR_RUNWARE_INVALID_PARAMS": "Revisa tamaño, duración y referencias: el modelo Runware seleccionado no admite esta combinación.",
     "ERR_RUNWARE_REJECTED": "Runware rechazó la solicitud. Revisa los parámetros, la clave y el saldo de la cuenta.",
     "ERR_RUNWARE_RATE_LIMITED": "Runware está temporalmente al límite de capacidad. Espera antes de volver a intentarlo.",
@@ -1038,6 +1048,7 @@
       "toapis": "Conecta tu cuenta de ToAPIs para usar modelos de imagen y vídeo.",
       "magnific": "Genera, edita y amplía imágenes con las herramientas creativas de Magnific.",
       "pixelrouter": "Elige un modelo o usa Auto para imágenes y vídeos con una clave Live de Pixel Router.",
+      "aiapi-network": "Genera imágenes con modelos de varios laboratorios mediante una sola clave de AI API.",
       "runware": "Genera imágenes y vídeos con FLUX, Gemini, GPT Image y otros modelos en Runware."
     },
     "keyHint": "Usa una clave de tu cuenta del proveedor.",
@@ -3921,7 +3932,10 @@
       "text_89b0fec5_33": "Seedance 2.6 Flash - Pixel Router",
       "text_f532e348_21": "MAGI-2 - Pixel Router",
       "text_f253eed2_26": "PixVerse V7 - Pixel Router",
-      "text_658e975a_27": "Muse Video 2 - Pixel Router"
+      "text_658e975a_27": "Muse Video 2 - Pixel Router",
+      "text_91bfb8e8_22": "Z-Image Turbo - AI API",
+      "text_70d2a878_22": "Seedream V5.5 - AI API",
+      "text_ad2967a2_24": "Nano Banana Pro - AI API"
     }
   },
   "validation": {

@@ -11,6 +11,7 @@ import { TOAPIS_IMAGE_CAPABILITIES } from "@/server/catalog/toapis";
 import { GOOGLE_IMAGE_CAPABILITIES } from "@/server/catalog/google";
 import { GATEWAY_IMAGE_CAPABILITIES } from "@/server/catalog/gateway";
 import { PIXELROUTER_IMAGE_CAPABILITIES } from "@/server/catalog/pixelrouter";
+import { AIAPI_NETWORK_IMAGE_CAPABILITIES } from "@/server/catalog/aiapi-network";
 import { RUNWARE_IMAGE_CAPABILITIES } from "@/server/catalog/runware";
 
 export const IMAGE_CAPABILITIES: Record<string, ImageModelCapability> = {
@@ -21,6 +22,7 @@ export const IMAGE_CAPABILITIES: Record<string, ImageModelCapability> = {
     ...TOAPIS_IMAGE_CAPABILITIES,
     ...RUNWARE_IMAGE_CAPABILITIES,
     ...PIXELROUTER_IMAGE_CAPABILITIES,
+    ...AIAPI_NETWORK_IMAGE_CAPABILITIES,
 };
 
 export const IMAGE_CAPABILITIES_LIST = Object.values(IMAGE_CAPABILITIES).filter(c => !c.deprecated)

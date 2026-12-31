@@ -8,6 +8,7 @@ import { ToapisProvider } from "@/server/providers/toapis";
 import { MagnificProvider } from "@/server/providers/magnific-provider";
 import { RunwareProvider } from "@/server/providers/runware";
 import { PixelRouterProvider } from "@/server/providers/pixelrouter";
+import { AiApiNetworkProvider } from "@/server/providers/aiapi-network";
 
 const providers = new Map<ProviderId, GenerationProvider>([
     ["google-ai-studio", new GoogleProvider("google-ai-studio")],
@@ -17,6 +18,7 @@ const providers = new Map<ProviderId, GenerationProvider>([
     ["magnific", new MagnificProvider()],
     ["runware", new RunwareProvider()],
     ["pixelrouter", new PixelRouterProvider()],
+    ["aiapi-network", new AiApiNetworkProvider()],
 ]);
 
 export function resolveProvider(caps: ModelCapabilities): {
